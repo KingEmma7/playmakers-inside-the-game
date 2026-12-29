@@ -4,8 +4,9 @@
 
 Playmakers is a multi-agent TV production crew for football. It reads a live match event stream, works out what matters, explains it with cited evidence, renders timed broadcast overlays, and tailors the output for each viewer. Built for the Inside the Game: Developer Hackathon from Microsoft and the Premier League, in the Best Multi-Agent System category.
 
-Demo video: [Watch on YouTube](https://youtu.be/f73q0NZIVsE)
-Live demo: https://ca-playmakers-web.mangodune-1ccf56dc.eastus2.azurecontainerapps.io (desktop Chrome or Edge; first load after idle can take about 30 s)
+**[Run the local replay](#quickstart)** · [Match view](web/shots/main.png) · [Recovery view](web/shots/kill.png)
+
+The original Azure demo is currently unavailable. The replay runs with synthetic matches and a deterministic model, with no cloud account or API key. Start a match and press **Stop Tactics agent** to see the fallback and recovery.
 
 The crew is two AI agents and a set of rule-based steps around them, all in one Microsoft Agent Framework workflow. Tactics and Storyline write with a language model (Storyline also writes the full-time recap). Director, Stats, Compliance, Graphics and Audience are deterministic executors. What-If runs seeded simulations and uses a model only for its one-line explanation.
 
@@ -20,7 +21,7 @@ Built with AI coding assistants under my direction.
 - **"Why did it say that?"** Every caption has a Why? link. It opens the agent that wrote it, the Compliance verdict (verified, corrected after a rejection, or replaced by a template, with the reason), the supporting events (click one to ring it on the pitch) and the stats it used. What-If cards say plainly that they come from simulations, not Compliance review.
 - **Full-time recap.** At the final whistle the Storyline agent writes a recap from the verified score. Compliance checks it and every language variant like any other cue. The recap lists 4–6 key moments (goals and red cards first, then the biggest chances) with timestamps and event IDs, and has Copy and Share-as-text buttons. Works offline with the mock models.
 - **Ask the crew.** Ask a mid-match question; answers use only events so far, cite at most 3 events and highlight them on the pitch, with a rule-based offline fallback.
-- **Full-match commentary.** The Commentary toggle reads the fan feed in English, French or Spanish, with Azure AI Speech neural voices and browser fallback. Azure batches fresh captions and prefetches audio, retries temporary throttling, and keeps fresh play-by-play between key moments at every speed. Speed changes keep the current match and active commentary; fan language changes select an already-streaming variant. Neither control starts another live-model match. Azure AI Speech is live on the hosted demo.
+- **Full-match commentary.** The Commentary toggle reads the fan feed in English, French or Spanish, with Azure AI Speech neural voices and browser fallback. Azure batches fresh captions and prefetches audio, retries temporary throttling, and keeps fresh play-by-play between key moments at every speed. Speed changes keep the current match and active commentary; fan language changes select an already-streaming variant. Neither control starts another live-model match. The local replay uses the browser fallback when cloud voices are unavailable.
 - **Personalization.** Analyst and For you feeds side by side from one shared match run, with seed 382 as the default demo. The fan feed defaults to English, with Spanish and French one click away, and spotlights the Following player on the pitch. Captions name the players and actions from the referenced events. Both pitch legends distinguish Pass, Incomplete pass, Referenced event and Latest referenced. Recaps list every supplied key moment in one scrollable column.
 - **Stats MCP server.** Deterministic metrics (xG, pressure, pass difficulty, momentum) exposed as MCP tools, each result citing event IDs.
 - **Honest mock mode.** Without Azure settings the crew runs on an offline mock model. The Agents panel labels "Offline mock model" once in its header and hides model timings. Writers show "Routine play: rule-written caption" for routine events and "Wrote the caption" for model-written insights, while recovery steps keep their coloured status. Up to three rows tint for 1.5 seconds when their action text changes for the latest cue, including the actual count of metric and prose numbers checked by Compliance. Deterministic timings below 1 ms are hidden; other timings are rounded.
@@ -61,13 +62,13 @@ flowchart LR
 | Technology | Where in the code | Status |
 | --- | --- | --- |
 | Microsoft Agent Framework: `WorkflowBuilder` with fan-out/fan-in edges, `Executor`s, `Agent`, `FileCheckpointStorage` | `packages/playmakers_agents/src/playmakers_agents/workflow.py`, `checkpointing.py` | Live. Runs in every mode, including offline and CI |
-| Model Context Protocol: custom Stats MCP server and Agent Framework's `MCPStreamableHTTPTool` | `services/stats_mcp/src/stats_mcp/server.py`, mounted at `/stats-mcp` in `services/replay_api/src/replay_api/main.py`; client in `workflow.py` | Server live and tested over streamable HTTP. The workflow calls it only when a live model is configured; offline the same functions run in-process |
-| Microsoft Foundry (`FoundryChatClient`) and Azure OpenAI (`OpenAIChatCompletionClient`) | `packages/playmakers_agents/src/playmakers_agents/model_clients.py` | Behind env (`AZURE_AI_PROJECT_ENDPOINT` or `AZURE_OPENAI_ENDPOINT`). Live on the hosted demo (Foundry, `gpt-4.1-mini`). The Azure OpenAI client is unit-tested only |
-| Azure Identity (`DefaultAzureCredential`, optional user-assigned managed identity) | `model_clients.py`, `services/replay_api/src/replay_api/speech.py` | Behind env, keyless. Live on the hosted demo through a user-assigned managed identity |
-| Application Insights via `azure-monitor-opentelemetry` | `packages/playmakers_agents/src/playmakers_agents/telemetry.py` | Behind `APPLICATIONINSIGHTS_CONNECTION_STRING`. Live on the hosted demo; spans are sampled by Azure Monitor's default rate limit |
-| Azure AI Speech | `services/replay_api/src/replay_api/speech.py` | Live on the hosted demo (neural voices in English, French and Spanish, server-side with a daily character cap; browser voice fallback) |
-| Azure Container Apps, Log Analytics, Foundry account and model deployment (azd + Bicep) | `infra/` | Deployed with `azd up` to `rg-playmakers-demo` (eastus2) |
-| GitHub Actions and GitHub Container Registry | `.github/workflows/ci.yml`, `.github/workflows/images.yml` | Live. Images are public at `ghcr.io/kingemma7/playmakers-{api,web}` |
+| Model Context Protocol: custom Stats MCP server and Agent Framework's `MCPStreamableHTTPTool` | `services/stats_mcp/src/stats_mcp/server.py`, mounted at `/stats-mcp` in `services/replay_api/src/replay_api/main.py`; client in `workflow.py` | Server tested over streamable HTTP. The workflow calls it only when a live model is configured; offline the same functions run in-process |
+| Microsoft Foundry (`FoundryChatClient`) and Azure OpenAI (`OpenAIChatCompletionClient`) | `packages/playmakers_agents/src/playmakers_agents/model_clients.py` | Behind env (`AZURE_AI_PROJECT_ENDPOINT` or `AZURE_OPENAI_ENDPOINT`). The original demo used Foundry and `gpt-4.1-mini`. The Azure OpenAI client is unit-tested only |
+| Azure Identity (`DefaultAzureCredential`, optional user-assigned managed identity) | `model_clients.py`, `services/replay_api/src/replay_api/speech.py` | Behind env, keyless. The original demo used a user-assigned managed identity |
+| Application Insights via `azure-monitor-opentelemetry` | `packages/playmakers_agents/src/playmakers_agents/telemetry.py` | Behind `APPLICATIONINSIGHTS_CONNECTION_STRING`. Azure Monitor samples spans when configured |
+| Azure AI Speech | `services/replay_api/src/replay_api/speech.py` | Optional neural voices in English, French and Spanish with a daily character cap and browser fallback |
+| Azure Container Apps, Log Analytics, Foundry account and model deployment (azd + Bicep) | `infra/` | Template for the original eastus2 deployment |
+| GitHub Actions and GitHub Container Registry | `.github/workflows/ci.yml`, `.github/workflows/images.yml` | Configured to publish images to `ghcr.io/kingemma7/playmakers-{api,web}` |
 
 Not used: GitHub Copilot, Azure MCP Server, Azure Cosmos DB, Azure Event Hubs. State is in memory and checkpoints are local files.
 
@@ -83,7 +84,9 @@ Not used: GitHub Copilot, Azure MCP Server, Azure Cosmos DB, Azure Event Hubs. S
 
 ## Quickstart
 
-Needs Python 3.12+ and Node 20.19+. Runs fully offline with mock models; no credentials.
+With Docker installed, run `docker compose up --build` from the repository root and open [localhost:5173](http://localhost:5173). The first build downloads dependencies. The match runs locally with mock models.
+
+For a development setup, use Python 3.12+ and Node 20.19+ (or Node 22.13+ on the 22.x line).
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -95,7 +98,7 @@ uvicorn replay_api.main:app --port 8000      # terminal 1
 cd web && npm ci && npm run dev              # terminal 2
 ```
 
-Open http://localhost:5173. Or run everything with `docker compose up --build`.
+Open [localhost:5173](http://localhost:5173).
 
 Command-line demo with an injected failure:
 
@@ -107,7 +110,7 @@ python -m playmakers_agents demo --seed 7 --speed 50 --persona analyst --kill ta
 
 ```bash
 pytest
-cd web && npm test
+(cd web && npm test)
 scripts/verify.sh   # boots API + web, runs the Playwright journey, saves screenshots
                     # (first run: cd web && npx playwright install chromium)
 ```
@@ -130,7 +133,9 @@ For Azure commentary, set `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` on the se
 
 `infra/` holds an `azd` + Bicep template for the hosted demo in `eastus2`: a Foundry (AIServices) account and project with a `gpt-4.1-mini` GlobalStandard deployment (capacity 50K TPM; change it with `azd env set PLAYMAKERS_MODEL_CAPACITY <n>`), Log Analytics (0.2 GB/day cap) and Application Insights connected to Foundry tracing, a user-assigned managed identity with only the Foundry User (formerly Azure AI User) and Cognitive Services OpenAI User roles on that account, and a Consumption Container Apps environment running the API (1 vCPU, 2 GiB, 0 to 1 replica) and the web app (0 to 1 replica). Both apps pull public images from GHCR, so there is no registry and nothing builds locally. Local auth on the Foundry account is disabled and no key is stored anywhere.
 
-It is deployed: the hosted demo is at https://ca-playmakers-web.mangodune-1ccf56dc.eastus2.azurecontainerapps.io (API at https://ca-playmakers-api.mangodune-1ccf56dc.eastus2.azurecontainerapps.io; `/model/config` reports `{"live": true}`). Images come from `.github/workflows/images.yml`, which builds both on every push and, on main with the repository variable `PUBLISH_IMAGES` set to `true`, pushes them to `ghcr.io/kingemma7/playmakers-{api,web}` tagged `latest` and `sha-<commit>`. The packages are public, so Container Apps pulls them without credentials. To roll out a new build: `az containerapp update -n ca-playmakers-api -g rg-playmakers-demo --image ghcr.io/kingemma7/playmakers-api:sha-<commit>` (and the same for `web`).
+The original public web and API hostnames were unavailable during verification on 29 December 2026. Use the [local replay](#quickstart) for a working demo. Creating a new Azure environment can incur charges.
+
+Images come from `.github/workflows/images.yml`, which builds both on every push and, on main with the repository variable `PUBLISH_IMAGES` set to `true`, pushes them to `ghcr.io/kingemma7/playmakers-{api,web}` tagged `latest` and `sha-<commit>`. The packages are public, so Container Apps pulls them without credentials. To roll out a new build: `az containerapp update -n ca-playmakers-api -g rg-playmakers-demo --image ghcr.io/kingemma7/playmakers-api:sha-<commit>` (and the same for `web`).
 
 Traces: Application Insights `appi-playmakers` (Transaction search, Application map; role `playmakers-api`) and the Foundry project `proj-playmakers` (Tracing). Spans cover the workflow run, each executor, each agent (`invoke_agent tactics`, `storyline`, `what_if`, `audience_translation`), every model call (`chat gpt-41-mini`) and the Stats MCP tool calls. Azure Monitor samples them, so use the deployment's metrics for exact call and token counts.
 

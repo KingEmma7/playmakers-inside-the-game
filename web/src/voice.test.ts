@@ -15,6 +15,10 @@ import {
   type CommentaryLine,
 } from "./voice";
 
+// Let fetch create the blob. Node 20's Response expects a stream method
+// that jsdom's Blob does not implement.
+const audioResponse = () => new Response("mp3", { headers: { "Content-Type": "audio/mpeg" } });
+
 const event = (fields: Record<string, unknown>): MatchEvent => {
   const message = parseStreamMessage(
     JSON.stringify({
@@ -107,7 +111,7 @@ describe("voice commentary", () => {
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ azure: true, region: "westeurope", azure_per_minute: 12 })),
       )
-      .mockResolvedValueOnce(new Response(new Blob(["mp3"])));
+      .mockResolvedValueOnce(audioResponse());
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal(
       "URL",
@@ -475,7 +479,7 @@ describe("Azure batches and prefetch", () => {
 
 it("prepares real Azure audio without playing it and releases prefetched clips on cancel", async () => {
   const fallback: Speaker = { name: "browser", speak: vi.fn(), cancel: vi.fn() };
-  vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(new Blob(["mp3"])))));
+  vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(audioResponse())));
   const revoke = vi.fn(), play = vi.fn().mockResolvedValue(undefined), pause = vi.fn();
   vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:prepared", revokeObjectURL: revoke }));
   class Audio {

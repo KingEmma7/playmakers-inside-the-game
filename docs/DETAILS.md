@@ -13,7 +13,7 @@ Phase 1 ships the foundation:
 - **PitchSim**: a deterministic, seeded match-event simulator that produces a full 90-minute match as a timestamped event stream.
 - **Shared contracts**: a typed, versioned event schema (JSON Schema + Pydantic).
 - **Streaming replay**: a FastAPI service that replays a simulated match over **SSE** or **WebSocket**, in real-time or accelerated (e.g. 10×).
-- **Azure template**: `azd` + Bicep for Foundry, Application Insights and Container Apps (see the README "Run on Azure" section; validated locally, not deployed).
+- **Azure template**: `azd` + Bicep for Foundry, Application Insights and Container Apps (see the README "Run on Azure" section; original hosted demo currently unavailable, use the local replay).
 - **CI**: lint + tests run on GitHub Actions.
 
 ## Phase 2A (implemented)
